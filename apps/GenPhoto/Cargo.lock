@@ -3938,6 +3938,635 @@ dependencies = [
 ]
 
 [[package]]
+name = "genphoto"
+version = "0.24.6"
+dependencies = [
+ "arboard",
+ "async-io",
+ "async-signal",
+ "base64 0.22.1",
+ "blake3",
+ "chrono",
+ "clap",
+ "core-graphics2",
+ "craft",
+ "craft-cms",
+ "craft-image-codecs",
+ "craft-nightly",
+ "craft-svg",
+ "craft-tablet",
+ "craft-update",
+ "craft-win32",
+ "craft-xml",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "fmv-macos-events",
+ "futures-lite",
+ "genphoto-automation",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-io",
+ "genphoto-raster",
+ "genphoto-ui-egui",
+ "log",
+ "mimalloc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "open",
+ "plist",
+ "rfd",
+ "ron",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "wayland-backend",
+ "winit",
+ "winresource",
+ "winsafe",
+ "wl-clipboard-rs",
+ "x11rb",
+ "xcap",
+ "zbus",
+]
+
+[[package]]
+name = "genphoto-algo"
+version = "0.24.6"
+dependencies = [
+ "craft",
+ "craft-develop",
+ "craft-develop-model",
+ "craft-metadata",
+ "craft-xml",
+ "criterion",
+ "genphoto-color",
+ "genphoto-geom",
+ "genphoto-raster",
+ "genphoto-testkit",
+ "rayon",
+ "rustfft",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genphoto-automation"
+version = "0.24.6"
+dependencies = [
+ "base64 0.23.1",
+ "cap-std",
+ "clap",
+ "craft",
+ "craft-file-formats",
+ "craft-image-codecs",
+ "craft-psd",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-gpu",
+ "genphoto-io",
+ "genphoto-raster",
+ "genphoto-raw",
+ "getrandom 0.3.4",
+ "pollster 1.0.1",
+ "rmcp",
+ "rustix 1.1.6",
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "wgpu",
+]
+
+[[package]]
+name = "genphoto-cli"
+version = "0.24.6"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "craft",
+ "craft-cms",
+ "craft-image-codecs",
+ "craft-psd",
+ "genphoto-automation",
+ "genphoto-doc",
+ "genphoto-engine",
+ "genphoto-format",
+ "genphoto-io",
+ "genphoto-raster",
+ "genphoto-raw",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "winresource",
+ "xtask",
+]
+
+[[package]]
+name = "genphoto-color"
+version = "0.24.6"
+dependencies = [
+ "craft-cms",
+ "craft-tracked",
+ "craft-ui-macros",
+ "serde",
+]
+
+[[package]]
+name = "genphoto-compose"
+version = "0.24.6"
+dependencies = [
+ "craft-cms",
+ "criterion",
+ "flate2",
+ "genphoto-color",
+ "genphoto-doc",
+ "genphoto-geom",
+ "genphoto-paint",
+ "genphoto-raster",
+ "genphoto-vector",
+ "proptest",
+ "rayon",
+]
+
+[[package]]
+name = "genphoto-doc"
+version = "0.24.6"
+dependencies = [
+ "craft-tracked",
+ "craft-ui-macros",
+ "genphoto-color",
+ "genphoto-geom",
+ "genphoto-raster",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genphoto-engine"
+version = "0.24.6"
+dependencies = [
+ "blake3",
+ "craft-affinity",
+ "craft-cms",
+ "craft-develop-model",
+ "craft-image-codecs",
+ "craft-psd",
+ "exr",
+ "flate2",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine-core",
+ "genphoto-engine-paint",
+ "genphoto-engine-vector",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-io",
+ "genphoto-paint",
+ "genphoto-raster",
+ "genphoto-testkit",
+ "genphoto-text",
+ "genphoto-vector",
+ "rayon",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "genphoto-engine-core"
+version = "0.24.6"
+dependencies = [
+ "base64 0.22.1",
+ "blake3",
+ "chrono",
+ "craft",
+ "craft-affinity",
+ "craft-cms",
+ "craft-develop-model",
+ "craft-file-formats",
+ "craft-image-codecs",
+ "craft-pcraft-format",
+ "craft-print",
+ "craft-psd",
+ "craft-tracked",
+ "craft-ui-macros",
+ "craft-xml",
+ "exr",
+ "flate2",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-io",
+ "genphoto-ipp",
+ "genphoto-ops",
+ "genphoto-paint",
+ "genphoto-plugins",
+ "genphoto-raster",
+ "genphoto-raw",
+ "genphoto-testkit",
+ "genphoto-text",
+ "genphoto-vector",
+ "png 0.18.1",
+ "rayon",
+ "same-file",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "wat",
+ "web-time",
+ "winsafe",
+]
+
+[[package]]
+name = "genphoto-engine-paint"
+version = "0.24.6"
+dependencies = [
+ "craft-cms",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine-core",
+ "genphoto-geom",
+ "genphoto-io",
+ "genphoto-paint",
+ "genphoto-raster",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genphoto-engine-vector"
+version = "0.24.6"
+dependencies = [
+ "base64 0.22.1",
+ "blake3",
+ "chrono",
+ "craft-cms",
+ "craft-image-codecs",
+ "craft-xml",
+ "flate2",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine-core",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-io",
+ "genphoto-paint",
+ "genphoto-raster",
+ "genphoto-testkit",
+ "genphoto-text",
+ "genphoto-vector",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genphoto-format"
+version = "0.24.6"
+dependencies = [
+ "blake3",
+ "craft-image-codecs",
+ "craft-pcraft-bundle",
+ "craft-pcraft-format",
+ "craft-zip",
+ "crc32fast",
+ "exacl",
+ "flate2",
+ "genphoto-color",
+ "genphoto-doc",
+ "genphoto-geom",
+ "genphoto-raster",
+ "libc",
+ "proptest",
+ "rustix 1.1.6",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winsafe",
+]
+
+[[package]]
+name = "genphoto-geom"
+version = "0.24.6"
+dependencies = [
+ "craft-tracked",
+ "craft-ui-macros",
+ "serde",
+]
+
+[[package]]
+name = "genphoto-gpu"
+version = "0.24.6"
+dependencies = [
+ "bytemuck",
+ "craft-cms",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-geom",
+ "genphoto-raster",
+ "genphoto-vector",
+ "half",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "thiserror 2.0.21",
+ "wgpu",
+]
+
+[[package]]
+name = "genphoto-io"
+version = "0.24.6"
+dependencies = [
+ "blake3",
+ "craft",
+ "craft-affinity",
+ "craft-cms",
+ "craft-crs",
+ "craft-docpath",
+ "craft-file-formats",
+ "craft-image-codecs",
+ "craft-kra",
+ "craft-ora",
+ "craft-pdf",
+ "craft-pdn",
+ "craft-psd",
+ "craft-svg",
+ "craft-tiff",
+ "craft-xcf",
+ "craft-xml",
+ "crc32fast",
+ "encoding_rs",
+ "flate2",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-paint",
+ "genphoto-raster",
+ "genphoto-raw",
+ "genphoto-testkit",
+ "genphoto-text",
+ "genphoto-vector",
+ "kurbo 0.13.1",
+ "lopdf",
+ "miniz_oxide 0.9.1",
+ "png 0.18.1",
+ "proptest",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ttf-parser",
+ "zune-core",
+ "zune-jpegxl",
+]
+
+[[package]]
+name = "genphoto-ipp"
+version = "0.24.6"
+dependencies = [
+ "craft-ipp",
+]
+
+[[package]]
+name = "genphoto-oil-round-proof"
+version = "0.24.6"
+dependencies = [
+ "genphoto-algo",
+ "rayon",
+]
+
+[[package]]
+name = "genphoto-ops"
+version = "0.24.6"
+dependencies = [
+ "craft-tracked",
+ "craft-ui-macros",
+ "genphoto-doc",
+]
+
+[[package]]
+name = "genphoto-paint"
+version = "0.24.6"
+dependencies = [
+ "base64 0.23.1",
+ "craft-cms",
+ "craft-tracked",
+ "craft-ui-macros",
+ "genphoto-color",
+ "genphoto-geom",
+ "genphoto-raster",
+ "rayon",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genphoto-plugins"
+version = "0.24.6"
+dependencies = [
+ "genphoto-color",
+ "genphoto-geom",
+ "genphoto-raster",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasmi",
+ "wat",
+]
+
+[[package]]
+name = "genphoto-raster"
+version = "0.24.6"
+dependencies = [
+ "craft-tracked",
+ "craft-ui-macros",
+ "crc32fast",
+ "genphoto-color",
+ "genphoto-geom",
+ "lz4_flex",
+ "proptest",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "sysinfo 0.40.1",
+ "winapi",
+ "winsafe",
+]
+
+[[package]]
+name = "genphoto-raw"
+version = "0.24.6"
+dependencies = [
+ "craft-develop",
+ "craft-image-codecs",
+ "craft-raw",
+ "flate2",
+ "genphoto-raw",
+ "image",
+ "rayon",
+ "zune-core",
+ "zune-jpegxl",
+]
+
+[[package]]
+name = "genphoto-testkit"
+version = "0.24.6"
+dependencies = [
+ "memory-stats",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
+name = "genphoto-text"
+version = "0.24.6"
+dependencies = [
+ "base64 0.23.1",
+ "craft-font-catalog",
+ "craft-font-manager",
+ "craft-plist",
+ "craft-psd",
+ "flate2",
+ "genphoto-color",
+ "genphoto-doc",
+ "genphoto-geom",
+ "genphoto-raster",
+ "parley",
+ "rayon",
+ "skrifa 0.47.0",
+]
+
+[[package]]
+name = "genphoto-ui-egui"
+version = "0.24.6"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "core-graphics",
+ "craft",
+ "craft-file-formats",
+ "craft-i18n",
+ "craft-image-codecs",
+ "craft-print",
+ "craft-psd",
+ "craft-xml",
+ "eframe",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "genphoto-algo",
+ "genphoto-color",
+ "genphoto-compose",
+ "genphoto-doc",
+ "genphoto-engine",
+ "genphoto-format",
+ "genphoto-geom",
+ "genphoto-gpu",
+ "genphoto-io",
+ "genphoto-paint",
+ "genphoto-plugins",
+ "genphoto-raster",
+ "genphoto-raw",
+ "genphoto-testkit",
+ "genphoto-text",
+ "genphoto-vector",
+ "log",
+ "rayon",
+ "robius-share",
+ "roxmltree 0.21.2",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tempfile",
+ "toml",
+ "unicode-normalization",
+ "web-time",
+ "winsafe",
+ "x11rb",
+]
+
+[[package]]
+name = "genphoto-vector"
+version = "0.24.6"
+dependencies = [
+ "genphoto-color",
+ "genphoto-doc",
+ "genphoto-geom",
+ "genphoto-raster",
+ "rayon",
+]
+
+[[package]]
+name = "genphoto-web"
+version = "0.24.6"
+dependencies = [
+ "craft-image-codecs",
+ "craft-psd",
+ "eframe",
+ "egui",
+ "genphoto-doc",
+ "genphoto-engine",
+ "genphoto-io",
+ "genphoto-paint",
+ "genphoto-raster",
+ "genphoto-ui-egui",
+ "js-sys",
+ "log",
+ "rfd",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "genphoto-web-boot"
+version = "0.24.6"
+dependencies = [
+ "flate2",
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6659,635 +7288,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89"
 dependencies = [
  "siphasher",
-]
-
-[[package]]
-name = "genphoto"
-version = "0.24.6"
-dependencies = [
- "arboard",
- "async-io",
- "async-signal",
- "base64 0.22.1",
- "blake3",
- "chrono",
- "clap",
- "core-graphics2",
- "craft",
- "craft-cms",
- "craft-image-codecs",
- "craft-nightly",
- "craft-svg",
- "craft-tablet",
- "craft-update",
- "craft-win32",
- "craft-xml",
- "eframe",
- "egui",
- "egui_kittest",
- "fmv-macos-events",
- "futures-lite",
- "log",
- "mimalloc",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "open",
- "genphoto-automation",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-io",
- "genphoto-raster",
- "genphoto-ui-egui",
- "plist",
- "rfd",
- "ron",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "wayland-backend",
- "winit",
- "winresource",
- "winsafe",
- "wl-clipboard-rs",
- "x11rb",
- "xcap",
- "zbus",
-]
-
-[[package]]
-name = "genphoto-algo"
-version = "0.24.6"
-dependencies = [
- "craft",
- "craft-develop",
- "craft-develop-model",
- "craft-metadata",
- "craft-xml",
- "criterion",
- "genphoto-color",
- "genphoto-geom",
- "genphoto-raster",
- "genphoto-testkit",
- "rayon",
- "rustfft",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genphoto-automation"
-version = "0.24.6"
-dependencies = [
- "base64 0.23.1",
- "cap-std",
- "clap",
- "craft",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-psd",
- "getrandom 0.3.4",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-gpu",
- "genphoto-io",
- "genphoto-raster",
- "genphoto-raw",
- "pollster 1.0.1",
- "rmcp",
- "rustix 1.1.6",
- "schemars",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "wgpu",
-]
-
-[[package]]
-name = "genphoto-cli"
-version = "0.24.6"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "craft",
- "craft-cms",
- "craft-image-codecs",
- "craft-psd",
- "genphoto-automation",
- "genphoto-doc",
- "genphoto-engine",
- "genphoto-format",
- "genphoto-io",
- "genphoto-raster",
- "genphoto-raw",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "winresource",
- "xtask",
-]
-
-[[package]]
-name = "genphoto-color"
-version = "0.24.6"
-dependencies = [
- "craft-cms",
- "craft-tracked",
- "craft-ui-macros",
- "serde",
-]
-
-[[package]]
-name = "genphoto-compose"
-version = "0.24.6"
-dependencies = [
- "craft-cms",
- "criterion",
- "flate2",
- "genphoto-color",
- "genphoto-doc",
- "genphoto-geom",
- "genphoto-paint",
- "genphoto-raster",
- "genphoto-vector",
- "proptest",
- "rayon",
-]
-
-[[package]]
-name = "genphoto-doc"
-version = "0.24.6"
-dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "genphoto-color",
- "genphoto-geom",
- "genphoto-raster",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genphoto-engine"
-version = "0.24.6"
-dependencies = [
- "blake3",
- "craft-affinity",
- "craft-cms",
- "craft-develop-model",
- "craft-image-codecs",
- "craft-psd",
- "exr",
- "flate2",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine-core",
- "genphoto-engine-paint",
- "genphoto-engine-vector",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-io",
- "genphoto-paint",
- "genphoto-raster",
- "genphoto-testkit",
- "genphoto-text",
- "genphoto-vector",
- "rayon",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "genphoto-engine-core"
-version = "0.24.6"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "chrono",
- "craft",
- "craft-affinity",
- "craft-cms",
- "craft-develop-model",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-pcraft-format",
- "craft-print",
- "craft-psd",
- "craft-tracked",
- "craft-ui-macros",
- "craft-xml",
- "exr",
- "flate2",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-io",
- "genphoto-ipp",
- "genphoto-ops",
- "genphoto-paint",
- "genphoto-plugins",
- "genphoto-raster",
- "genphoto-raw",
- "genphoto-testkit",
- "genphoto-text",
- "genphoto-vector",
- "png 0.18.1",
- "rayon",
- "same-file",
- "semver",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-normalization",
- "wat",
- "web-time",
- "winsafe",
-]
-
-[[package]]
-name = "genphoto-engine-paint"
-version = "0.24.6"
-dependencies = [
- "craft-cms",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine-core",
- "genphoto-geom",
- "genphoto-io",
- "genphoto-paint",
- "genphoto-raster",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genphoto-engine-vector"
-version = "0.24.6"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "chrono",
- "craft-cms",
- "craft-image-codecs",
- "craft-xml",
- "flate2",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine-core",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-io",
- "genphoto-paint",
- "genphoto-raster",
- "genphoto-testkit",
- "genphoto-text",
- "genphoto-vector",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genphoto-format"
-version = "0.24.6"
-dependencies = [
- "blake3",
- "craft-image-codecs",
- "craft-pcraft-bundle",
- "craft-pcraft-format",
- "craft-zip",
- "crc32fast",
- "exacl",
- "flate2",
- "libc",
- "genphoto-color",
- "genphoto-doc",
- "genphoto-geom",
- "genphoto-raster",
- "proptest",
- "rustix 1.1.6",
- "ruzstd",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "winsafe",
-]
-
-[[package]]
-name = "genphoto-geom"
-version = "0.24.6"
-dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "serde",
-]
-
-[[package]]
-name = "genphoto-gpu"
-version = "0.24.6"
-dependencies = [
- "bytemuck",
- "craft-cms",
- "half",
- "log",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-geom",
- "genphoto-raster",
- "genphoto-vector",
- "pollster 1.0.1",
- "rayon",
- "thiserror 2.0.21",
- "wgpu",
-]
-
-[[package]]
-name = "genphoto-io"
-version = "0.24.6"
-dependencies = [
- "blake3",
- "craft",
- "craft-affinity",
- "craft-cms",
- "craft-crs",
- "craft-docpath",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-kra",
- "craft-ora",
- "craft-pdf",
- "craft-pdn",
- "craft-psd",
- "craft-svg",
- "craft-tiff",
- "craft-xcf",
- "craft-xml",
- "crc32fast",
- "encoding_rs",
- "flate2",
- "kurbo 0.13.1",
- "lopdf",
- "miniz_oxide 0.9.1",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-paint",
- "genphoto-raster",
- "genphoto-raw",
- "genphoto-testkit",
- "genphoto-text",
- "genphoto-vector",
- "png 0.18.1",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
- "ttf-parser",
- "zune-core",
- "zune-jpegxl",
-]
-
-[[package]]
-name = "genphoto-ipp"
-version = "0.24.6"
-dependencies = [
- "craft-ipp",
-]
-
-[[package]]
-name = "genphoto-oil-round-proof"
-version = "0.24.6"
-dependencies = [
- "genphoto-algo",
- "rayon",
-]
-
-[[package]]
-name = "genphoto-ops"
-version = "0.24.6"
-dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "genphoto-doc",
-]
-
-[[package]]
-name = "genphoto-paint"
-version = "0.24.6"
-dependencies = [
- "base64 0.23.1",
- "craft-cms",
- "craft-tracked",
- "craft-ui-macros",
- "genphoto-color",
- "genphoto-geom",
- "genphoto-raster",
- "rayon",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genphoto-plugins"
-version = "0.24.6"
-dependencies = [
- "genphoto-color",
- "genphoto-geom",
- "genphoto-raster",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wasmi",
- "wat",
-]
-
-[[package]]
-name = "genphoto-raster"
-version = "0.24.6"
-dependencies = [
- "craft-tracked",
- "craft-ui-macros",
- "crc32fast",
- "lz4_flex",
- "genphoto-color",
- "genphoto-geom",
- "proptest",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "sysinfo 0.40.1",
- "winapi",
- "winsafe",
-]
-
-[[package]]
-name = "genphoto-raw"
-version = "0.24.6"
-dependencies = [
- "craft-develop",
- "craft-image-codecs",
- "craft-raw",
- "flate2",
- "image",
- "genphoto-raw",
- "rayon",
- "zune-core",
- "zune-jpegxl",
-]
-
-[[package]]
-name = "genphoto-testkit"
-version = "0.24.6"
-dependencies = [
- "memory-stats",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
-name = "genphoto-text"
-version = "0.24.6"
-dependencies = [
- "base64 0.23.1",
- "craft-font-catalog",
- "craft-font-manager",
- "craft-plist",
- "craft-psd",
- "flate2",
- "parley",
- "genphoto-color",
- "genphoto-doc",
- "genphoto-geom",
- "genphoto-raster",
- "rayon",
- "skrifa 0.47.0",
-]
-
-[[package]]
-name = "genphoto-ui-egui"
-version = "0.24.6"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "core-graphics",
- "craft",
- "craft-file-formats",
- "craft-i18n",
- "craft-image-codecs",
- "craft-print",
- "craft-psd",
- "craft-xml",
- "eframe",
- "egui",
- "egui_extras",
- "egui_kittest",
- "log",
- "genphoto-algo",
- "genphoto-color",
- "genphoto-compose",
- "genphoto-doc",
- "genphoto-engine",
- "genphoto-format",
- "genphoto-geom",
- "genphoto-gpu",
- "genphoto-io",
- "genphoto-paint",
- "genphoto-plugins",
- "genphoto-raster",
- "genphoto-raw",
- "genphoto-testkit",
- "genphoto-text",
- "genphoto-vector",
- "rayon",
- "robius-share",
- "roxmltree 0.21.2",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
- "sys-locale",
- "tempfile",
- "toml",
- "unicode-normalization",
- "web-time",
- "winsafe",
- "x11rb",
-]
-
-[[package]]
-name = "genphoto-vector"
-version = "0.24.6"
-dependencies = [
- "genphoto-color",
- "genphoto-doc",
- "genphoto-geom",
- "genphoto-raster",
- "rayon",
-]
-
-[[package]]
-name = "genphoto-web"
-version = "0.24.6"
-dependencies = [
- "craft-image-codecs",
- "craft-psd",
- "eframe",
- "egui",
- "js-sys",
- "log",
- "genphoto-doc",
- "genphoto-engine",
- "genphoto-io",
- "genphoto-paint",
- "genphoto-raster",
- "genphoto-ui-egui",
- "rfd",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "genphoto-web-boot"
-version = "0.24.6"
-dependencies = [
- "flate2",
- "js-sys",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]

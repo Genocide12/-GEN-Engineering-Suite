@@ -2988,469 +2988,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
-name = "genfig"
-version = "0.20.0"
-dependencies = [
- "arboard",
- "chrono",
- "cpal",
- "craft-atomic",
- "craft-automation",
- "craft-control",
- "craft-menu",
- "craft-nightly",
- "craft-settings",
- "craft-tablet",
- "craft-update",
- "craft-window",
- "eframe",
- "egui",
- "env_logger",
- "genfig-collab-net",
- "genfig-engine",
- "genfig-format",
- "genfig-text",
- "genfig-ui-egui",
- "fmv-macos-events",
- "image",
- "log",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "pollster 1.0.1",
- "pulseaudio",
- "rfd",
- "rustix 1.1.6",
- "serde_json",
- "wat",
- "wayland-client",
- "webbrowser",
- "windows",
- "winit",
- "winresource",
- "winsafe",
- "x11rb-protocol",
- "xcursor",
- "zbus",
-]
-
-[[package]]
-name = "genfig-agent"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "genfig-color",
- "genfig-doc",
- "genfig-engine",
- "genfig-mcp",
- "getrandom 0.4.3",
- "log",
- "proptest",
- "rustls",
- "rustls-native-certs",
- "serde",
- "serde_json",
- "ureq",
- "webpki-root-certs",
-]
-
-[[package]]
-name = "genfig-cli"
-version = "0.20.0"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "craft-automation",
- "craft-control",
- "craft-settings",
- "genfig-collab-net",
- "genfig-doc",
- "genfig-engine",
- "genfig-format",
- "genfig-mcp",
- "genfig-render",
- "genfig-svg",
- "genfig-text",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfig-collab"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "genfig-color",
- "genfig-doc",
- "genfig-geom",
- "flate2",
- "imbl",
- "postcard",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfig-collab-net"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "genfig-collab",
- "genfig-doc",
- "genfig-engine",
- "getrandom 0.4.3",
- "js-sys",
- "log",
- "proptest",
- "ring",
- "rustls",
- "rustls-native-certs",
- "rustls-pki-types",
- "serde_json",
- "tungstenite",
- "ureq",
- "wasm-bindgen",
- "web-sys",
- "web-time",
- "webpki-roots",
- "windows-registry",
-]
-
-[[package]]
-name = "genfig-color"
-version = "0.20.0"
-dependencies = [
- "kurbo",
- "moxcms",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genfig-doc"
-version = "0.20.0"
-dependencies = [
- "genfig-color",
- "genfig-geom",
- "imbl",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "genfig-engine"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "craft-control",
- "craft-docpath",
- "craft-font-catalog",
- "craft-font-store",
- "craft-heif",
- "craft-raw",
- "deunicode",
- "genfig-collab",
- "genfig-color",
- "genfig-doc",
- "genfig-format",
- "genfig-geom",
- "genfig-layout",
- "genfig-pathops",
- "genfig-pdf",
- "genfig-plugin",
- "genfig-render",
- "genfig-svg",
- "genfig-text",
- "genfig-vectordrawable",
- "flate2",
- "image",
- "log",
- "regex",
- "roxmltree 0.21.2",
- "same-file",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "thiserror 2.0.21",
- "ureq",
- "wat",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "genfig-format"
-version = "0.20.0"
-dependencies = [
- "craft-color",
- "craft-color-transform",
- "craft-crop-geom",
- "craft-develop",
- "craft-fig",
- "craft-figcraft-format",
- "craft-figma-rest",
- "craft-heif",
- "craft-image-codecs",
- "craft-jpeg",
- "craft-media",
- "craft-penpot",
- "craft-raw",
- "craft-sketch",
- "craft-video",
- "craft-zip",
- "genfig-doc",
- "genfig-layout",
- "genfig-pathops",
- "flate2",
- "image",
- "ruzstd",
- "serde",
- "serde_json",
- "sha1",
- "sha2 0.10.9",
- "zip",
-]
-
-[[package]]
-name = "genfig-geom"
-version = "0.20.0"
-dependencies = [
- "kurbo",
- "serde",
-]
-
-[[package]]
-name = "genfig-layout"
-version = "0.20.0"
-dependencies = [
- "genfig-doc",
- "genfig-geom",
-]
-
-[[package]]
-name = "genfig-mcp"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "craft-automation",
- "craft-control",
- "genfig-collab-net",
- "genfig-doc",
- "genfig-engine",
- "genfig-geom",
- "genfig-render",
- "image",
- "log",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "genfig-pathops"
-version = "0.20.0"
-dependencies = [
- "genfig-doc",
- "genfig-geom",
- "linesweeper",
-]
-
-[[package]]
-name = "genfig-pdf"
-version = "0.20.0"
-dependencies = [
- "craft-pdf",
- "genfig-color",
- "genfig-doc",
- "genfig-geom",
- "genfig-pathops",
- "genfig-render",
- "genfig-text",
- "flate2",
- "krilla",
- "log",
- "thiserror 2.0.21",
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "genfig-plugin"
-version = "0.20.0"
-dependencies = [
- "genfig-color",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "wasmi",
- "wat",
-]
-
-[[package]]
-name = "genfig-render"
-version = "0.20.0"
-dependencies = [
- "craft-gif",
- "craft-image-codecs",
- "crc32fast",
- "genfig-color",
- "genfig-doc",
- "genfig-format",
- "genfig-geom",
- "genfig-pathops",
- "genfig-text",
- "image",
- "log",
- "moxcms",
- "png 0.18.1",
- "rayon",
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "genfig-server"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "crc32fast",
- "ctrlc",
- "env_logger",
- "genfig-collab",
- "genfig-collab-net",
- "genfig-doc",
- "genfig-engine",
- "genfig-format",
- "genfig-plugin",
- "log",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "toml",
- "tungstenite",
- "wat",
- "zip",
-]
-
-[[package]]
-name = "genfig-svg"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "craft-svg",
- "craft-xml",
- "genfig-color",
- "genfig-doc",
- "genfig-geom",
- "genfig-pathops",
- "genfig-render",
- "genfig-text",
- "flate2",
- "thiserror 2.0.21",
- "usvg",
-]
-
-[[package]]
-name = "genfig-text"
-version = "0.20.0"
-dependencies = [
- "core-text",
- "craft-font-catalog",
- "genfig-doc",
- "genfig-geom",
- "flate2",
- "harfrust 0.13.3",
- "icu_segmenter",
- "log",
- "objc2 0.6.5",
- "png 0.18.1",
- "skrifa 0.47.0",
- "unicode-bidi",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "genfig-ui-egui"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "brotli",
- "brotli-decompressor 6.3.2",
- "chrono",
- "craft-automation",
- "craft-control",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-window",
- "egui",
- "egui_extras",
- "genfig-agent",
- "genfig-color",
- "genfig-doc",
- "genfig-engine",
- "genfig-format",
- "genfig-geom",
- "genfig-layout",
- "genfig-pathops",
- "genfig-render",
- "genfig-text",
- "image",
- "log",
- "serde",
- "serde_json",
- "toml",
- "wat",
- "web-time",
-]
-
-[[package]]
-name = "genfig-vectordrawable"
-version = "0.20.0"
-dependencies = [
- "craft-vectordrawable",
- "genfig-color",
- "genfig-doc",
- "genfig-geom",
- "genfig-pathops",
- "genfig-render",
- "genfig-text",
- "roxmltree 0.21.2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfig-web"
-version = "0.20.0"
-dependencies = [
- "base64 0.22.1",
- "craft-web-api",
- "craft-web-host",
- "eframe",
- "egui",
- "genfig-collab-net",
- "genfig-engine",
- "genfig-format",
- "genfig-text",
- "genfig-ui-egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
 name = "filetime"
 version = "0.2.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3774,6 +3311,469 @@ checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
 dependencies = [
  "typenum",
  "version_check",
+]
+
+[[package]]
+name = "genfig"
+version = "0.20.0"
+dependencies = [
+ "arboard",
+ "chrono",
+ "cpal",
+ "craft-atomic",
+ "craft-automation",
+ "craft-control",
+ "craft-menu",
+ "craft-nightly",
+ "craft-settings",
+ "craft-tablet",
+ "craft-update",
+ "craft-window",
+ "eframe",
+ "egui",
+ "env_logger",
+ "fmv-macos-events",
+ "genfig-collab-net",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-text",
+ "genfig-ui-egui",
+ "image",
+ "log",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "pollster 1.0.1",
+ "pulseaudio",
+ "rfd",
+ "rustix 1.1.6",
+ "serde_json",
+ "wat",
+ "wayland-client",
+ "webbrowser",
+ "windows",
+ "winit",
+ "winresource",
+ "winsafe",
+ "x11rb-protocol",
+ "xcursor",
+ "zbus",
+]
+
+[[package]]
+name = "genfig-agent"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-mcp",
+ "getrandom 0.4.3",
+ "log",
+ "proptest",
+ "rustls",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "ureq",
+ "webpki-root-certs",
+]
+
+[[package]]
+name = "genfig-cli"
+version = "0.20.0"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "craft-automation",
+ "craft-control",
+ "craft-settings",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-mcp",
+ "genfig-render",
+ "genfig-svg",
+ "genfig-text",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfig-collab"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "flate2",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "imbl",
+ "postcard",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfig-collab-net"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "genfig-collab",
+ "genfig-doc",
+ "genfig-engine",
+ "getrandom 0.4.3",
+ "js-sys",
+ "log",
+ "proptest",
+ "ring",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
+ "serde_json",
+ "tungstenite",
+ "ureq",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
+ "webpki-roots",
+ "windows-registry",
+]
+
+[[package]]
+name = "genfig-color"
+version = "0.20.0"
+dependencies = [
+ "kurbo",
+ "moxcms",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genfig-doc"
+version = "0.20.0"
+dependencies = [
+ "genfig-color",
+ "genfig-geom",
+ "imbl",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "genfig-engine"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "craft-control",
+ "craft-docpath",
+ "craft-font-catalog",
+ "craft-font-store",
+ "craft-heif",
+ "craft-raw",
+ "deunicode",
+ "flate2",
+ "genfig-collab",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-layout",
+ "genfig-pathops",
+ "genfig-pdf",
+ "genfig-plugin",
+ "genfig-render",
+ "genfig-svg",
+ "genfig-text",
+ "genfig-vectordrawable",
+ "image",
+ "log",
+ "regex",
+ "roxmltree 0.21.2",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "thiserror 2.0.21",
+ "ureq",
+ "wat",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "genfig-format"
+version = "0.20.0"
+dependencies = [
+ "craft-color",
+ "craft-color-transform",
+ "craft-crop-geom",
+ "craft-develop",
+ "craft-fig",
+ "craft-figcraft-format",
+ "craft-figma-rest",
+ "craft-heif",
+ "craft-image-codecs",
+ "craft-jpeg",
+ "craft-media",
+ "craft-penpot",
+ "craft-raw",
+ "craft-sketch",
+ "craft-video",
+ "craft-zip",
+ "flate2",
+ "genfig-doc",
+ "genfig-layout",
+ "genfig-pathops",
+ "image",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "zip",
+]
+
+[[package]]
+name = "genfig-geom"
+version = "0.20.0"
+dependencies = [
+ "kurbo",
+ "serde",
+]
+
+[[package]]
+name = "genfig-layout"
+version = "0.20.0"
+dependencies = [
+ "genfig-doc",
+ "genfig-geom",
+]
+
+[[package]]
+name = "genfig-mcp"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "craft-automation",
+ "craft-control",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-geom",
+ "genfig-render",
+ "image",
+ "log",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "genfig-pathops"
+version = "0.20.0"
+dependencies = [
+ "genfig-doc",
+ "genfig-geom",
+ "linesweeper",
+]
+
+[[package]]
+name = "genfig-pdf"
+version = "0.20.0"
+dependencies = [
+ "craft-pdf",
+ "flate2",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
+ "krilla",
+ "log",
+ "thiserror 2.0.21",
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "genfig-plugin"
+version = "0.20.0"
+dependencies = [
+ "genfig-color",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "wasmi",
+ "wat",
+]
+
+[[package]]
+name = "genfig-render"
+version = "0.20.0"
+dependencies = [
+ "craft-gif",
+ "craft-image-codecs",
+ "crc32fast",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-text",
+ "image",
+ "log",
+ "moxcms",
+ "png 0.18.1",
+ "rayon",
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "genfig-server"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "crc32fast",
+ "ctrlc",
+ "env_logger",
+ "genfig-collab",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-plugin",
+ "log",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "toml",
+ "tungstenite",
+ "wat",
+ "zip",
+]
+
+[[package]]
+name = "genfig-svg"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "craft-svg",
+ "craft-xml",
+ "flate2",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
+ "thiserror 2.0.21",
+ "usvg",
+]
+
+[[package]]
+name = "genfig-text"
+version = "0.20.0"
+dependencies = [
+ "core-text",
+ "craft-font-catalog",
+ "flate2",
+ "genfig-doc",
+ "genfig-geom",
+ "harfrust 0.13.3",
+ "icu_segmenter",
+ "log",
+ "objc2 0.6.5",
+ "png 0.18.1",
+ "skrifa 0.47.0",
+ "unicode-bidi",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "genfig-ui-egui"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "brotli",
+ "brotli-decompressor 6.3.2",
+ "chrono",
+ "craft-automation",
+ "craft-control",
+ "craft-host",
+ "craft-i18n",
+ "craft-keymap",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-window",
+ "egui",
+ "egui_extras",
+ "genfig-agent",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-layout",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
+ "image",
+ "log",
+ "serde",
+ "serde_json",
+ "toml",
+ "wat",
+ "web-time",
+]
+
+[[package]]
+name = "genfig-vectordrawable"
+version = "0.20.0"
+dependencies = [
+ "craft-vectordrawable",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
+ "roxmltree 0.21.2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfig-web"
+version = "0.20.0"
+dependencies = [
+ "base64 0.22.1",
+ "craft-web-api",
+ "craft-web-host",
+ "eframe",
+ "egui",
+ "genfig-collab-net",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-text",
+ "genfig-ui-egui",
+ "js-sys",
+ "log",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
