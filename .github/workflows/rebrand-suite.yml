@@ -1,33 +1,19 @@
-name: GEN Suite full branding audit
+name: Preview GEN Suite branding changes
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/rebrand-suite.yml'
-      - 'scripts/rebrand_suite.py'
 permissions:
-  contents: write
-concurrency:
-  group: gen-suite-source-import
-  cancel-in-progress: false
+  contents: read
 jobs:
-  rebrand:
+  preview:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Scan and rebrand all 17 projects
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Produce a branding audit in the disposable checkout only
         run: python3 scripts/rebrand_suite.py
-      - name: Save renamed source and audit report
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- apps suite-branding-report.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Rebrand all GEN applications and record residual references"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: suite-branding-report
           path: suite-branding-report.json
+          if-no-files-found: error
