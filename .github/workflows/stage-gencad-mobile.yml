@@ -1,0 +1,83 @@
+name: Stage the phone-tested GenCAD editor
+on:
+  push:
+    branches: [gen/promote-cad-mobile]
+    paths: ['.github/workflows/stage-gencad-mobile.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'Genocide12/-GEN-Engineering-Suite' && github.ref == 'refs/heads/gen/promote-cad-mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: d7f2131b662a0462d1f54955150981a0b3b4bbaa
+          path: live-static
+          persist-credentials: false
+      - name: Fetch and verify the exact mobile test artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api=repos/Genocide12/-GEN-Engineering-Suite/actions
+          artifact=16460619859
+          run=48656366731
+          source=2f407bc83220c9ec1c61c2e21ae9b31bc43b77c4
+          sha=8f6f5e3e476f2bd0883d43b9b4d5f731cf65880266651f7ae6ba64b5e5e707cf
+          gh api "$api/runs/$run" | jq -e --arg sha "$source" '.conclusion == "success" and .head_sha == $sha' >/dev/null
+          gh api "$api/artifacts/$artifact" | jq -e --argjson run "$run" --arg digest "sha256:$sha" '.workflow_run.id == $run and .digest == $digest and (.expired | not)' >/dev/null
+          zip="$RUNNER_TEMP/gencad-mobile.zip"
+          gh api "$api/artifacts/$artifact/zip" > "$zip"
+          printf '%s  %s\n' "$sha" "$zip" | sha256sum -c -
+          python3 - "$zip" <<'PY'
+          import hashlib, json, pathlib, shutil, stat, sys, zipfile
+          root = pathlib.Path('live-static')
+          current = root / 'apps' / 'GenCAD'
+          staged = pathlib.Path('verified-cad')
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              names = set()
+              for item in archive.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  if p.is_absolute() or '..' in p.parts or chr(92) in item.filename or p in names or stat.S_ISLNK(item.external_attr >> 16):
+                      raise ValueError(f'Unexpected archive path: {p}')
+                  names.add(p)
+              archive.extractall(staged)
+          for name in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md'):
+              assert (current / name).read_bytes() == (staged / name).read_bytes(), name
+          def notices(folder):
+              return {p.relative_to(folder): p.read_bytes() for p in (folder / 'licenses').rglob('*') if p.is_file()}
+          assert notices(current) == notices(staged)
+          html = (staged / 'index.html').read_text(encoding='utf-8')
+          assert 'canvas-pixels.js' in html and 'gencad-web-da11a8b955f1bb7c_bg.wasm' in html
+          wasm = staged / 'gencad-web-da11a8b955f1bb7c_bg.wasm'
+          with wasm.open('rb') as binary:
+              assert binary.read(8) == bytes.fromhex('0061736d01000000')
+          config = root / 'vercel.json'
+          data = json.loads(config.read_text(encoding='utf-8'))
+          original = '/apps/GenCAD/gencad-web-e10d6daf14aa983b_bg.wasm'
+          matches = [rule for rule in data['headers'] if rule.get('source') == original]
+          assert len(matches) == 1
+          matches[0]['source'] = '/apps/GenCAD/' + wasm.name
+          config.write_text(json.dumps(data, separators=(',', ':')) + '\n', encoding='utf-8')
+          print('GenCAD release WASM SHA256:', hashlib.file_digest(wasm.open('rb'), 'sha256').hexdigest())
+          shutil.rmtree(current)
+          shutil.move(staged, current)
+          PY
+      - name: Push only verified app bytes and matching Vercel MIME rule to a new branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: live-static
+        run: |
+          set -euo pipefail
+          destination=refs/heads/gen/portal-cad-mobile-release
+          url=https://github.com/Genocide12/-GEN-Engineering-Suite.git
+          test -z "$(git ls-remote --heads "$url" "$destination")"
+          git add -A -- apps/GenCAD vercel.json
+          git diff --cached --name-only | awk '!/^apps\/GenCAD\// && $0 != "vercel.json" {exit 1}'
+          git diff --quiet
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage verified GenCAD mobile interaction fixes'
+          gh auth setup-git --hostname github.com
+          git push "$url" "HEAD:$destination"
