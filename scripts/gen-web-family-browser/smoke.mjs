@@ -41,7 +41,7 @@ try {
   ]});
   const result=[];
   for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
-    const context=await browser.newContext({viewport,hasTouch:viewport.width<500});
+    const context=await browser.newContext({viewport,hasTouch:viewport.width<500,serviceWorkers:'block'});
     const page=await context.newPage();
     const errors=[], wasm=[], failed=[], external=[];
     await page.route('**/*',route=>{
@@ -87,6 +87,55 @@ try {
         assert.ok(Number.isInteger(edit.before));
         assert.equal(edit.after,edit.before+1,'the editor must create a real slide');
         assert.equal(edit.hasTitle,true,'the new slide must contain the supplied title');
+      }
+      if(name==='GenFilm') {
+        await page.waitForFunction(()=>typeof window.genfilm?.execute==='function',null,{timeout:60_000});
+        edit=await page.evaluate(async ()=>{
+          const app=window.genfilm;
+          // The built-in fixture is generated entirely from synthetic footage in the engine.
+          await app.execute('file.openDemoProject',{});
+          const all=async()=>(await app.execute('sequence.inspect',{})).video.flatMap(t=>t.items);
+          const initial=await all();
+          const clip=initial.findLast(item=>item.clip && item.duration > 0 && !item.reverse);
+          if(!clip) throw Error('No synthetic demo clip to edit');
+          await app.execute('sequence.linkedSelection',{on:false});
+          await app.execute('timeline.select',{clips:[clip.clip]});
+          await app.execute('clip.speedDuration',{speed:100,reverse:true});
+          const edited=(await all()).find(item=>item.clip===clip.clip);
+          await app.execute('edit.undo',{});
+          const restored=(await all()).find(item=>item.clip===clip.clip);
+          return {id:clip.clip,reversed:edited?.reverse,restored:restored?.reverse,
+                  otherUnchanged:(await all()).filter(item=>item.reverse).length===initial.filter(item=>item.reverse).length};
+        });
+        assert.ok(Number.isInteger(edit.id));
+        assert.equal(edit.reversed,true,'reversing must change the real timeline clip');
+        assert.equal(edit.restored,false,'undo must restore the real timeline clip');
+        assert.equal(edit.otherUnchanged,true);
+      }
+      if(name==='GenSound') {
+        await page.waitForFunction(()=>typeof window.gensound?.execute==='function',null,{timeout:60_000});
+        edit=await page.evaluate(async ()=>{
+          const app=window.gensound;
+          const session=async()=>await app.execute('session.inspect',{detail:'full'});
+          const before=(await session()).tracks.length;
+          const trackName='GEN synthetic MIDI browser check';
+          await app.execute('track.new',{kind:'midi',name:trackName});
+          const created=(await session()).tracks.find(track=>track.name===trackName);
+          if(!created) throw Error('MIDI track was not created');
+          await app.execute('midi.new_clip',{track:created.id,start:0,length:48000});
+          const changed=(await session()).tracks.find(track=>track.id===created.id);
+          const clip=changed?.clips[0];
+          await app.execute('edit.undo',{});
+          const restored=await session();
+          return {before,after:restored.tracks.length,clips:changed?.clips.length,
+                  start:clip?.start,length:clip?.length,
+                  undone:restored.tracks.find(track=>track.id===created.id)?.clips.length};
+        });
+        assert.equal(edit.after,edit.before+1,'editor must create a real MIDI track');
+        assert.equal(edit.clips,1,'editor must insert a real MIDI region');
+        assert.equal(edit.start,0);
+        assert.equal(edit.length,48000);
+        assert.equal(edit.undone,0,'undo must remove only that MIDI region');
       }
       assert.deepEqual(errors,[]);
       assert.deepEqual(failed,[]);
