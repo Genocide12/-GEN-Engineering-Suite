@@ -17,9 +17,13 @@ fn about_info() -> AboutInfo {
         build_version(),
     )
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/gendeck-mark.svg")))
-    .community(AboutLink::new(tl!("Join our community on Discord"), links::DISCORD))
-    .links([AboutLink::new("getgenart.com/apps/gendeck", links::APP_PAGE), AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
-    .built_with(tl!("MIT OR Apache-2.0 · © 2026 GenArt Team and the GenDeck contributors"))
+    .community(AboutLink::new(tl!("Upstream community on Discord"), links::DISCORD))
+    .links([
+        AboutLink::new("GEN Suite", links::APP_PAGE),
+        AboutLink::new(tl!("Source on GitHub"), links::GITHUB),
+        AboutLink::new("Upstream DeckCraft source", links::UPSTREAM_GITHUB),
+    ])
+    .built_with(tl!("MIT OR Apache-2.0 · Based on DeckCraft by the ArtCraft Team and contributors"))
 }
 
 /// "Version X.Y.Z", with the build of [`build_version`].

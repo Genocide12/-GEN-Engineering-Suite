@@ -224,7 +224,7 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
                 let _ = app.run("app.about", json!({}));
             }
             for (label, url) in
-                [("Join our community on Discord", gendeck_engine::links::DISCORD), ("Source on GitHub", gendeck_engine::links::GITHUB)]
+                [("Upstream community on Discord", gendeck_engine::links::DISCORD), ("Source on GitHub", gendeck_engine::links::GITHUB)]
             {
                 Link::new(tl!(label)).url(url).show(ui);
             }
