@@ -31,9 +31,7 @@ function render(){
     if(!app.webUrl){card.type='button';card.addEventListener('click',()=>{
       const detail=document.querySelector('#app-detail-body');
       detail.replaceChildren(element('h2',app.name),element('p',app.label),element('p','Веб-сборка пока не опубликована.'));
-      if(app.nativeRelease)detail.append(link('Скачать настольную сборку',app.nativeRelease));
-      if(app.sourceUrl)detail.append(link('Исходники',app.sourceUrl));
-      detail.append(link('Исходная ревизия',app.provenance));
+      // Launcher is web-only: never send users to source repositories or installers.
       document.querySelector('#app-detail').showModal();
     });}
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
