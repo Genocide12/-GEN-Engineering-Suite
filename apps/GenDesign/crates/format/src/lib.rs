@@ -13,7 +13,8 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 pub use craft_designcraft_format::{
-    EXTENSION, Error as FormatError, MAX_PREVIEW_BYTES, MIME, PREVIEW, VERSION, is_gendesign, read_preview, starts_gendesign,
+    EXTENSION, Error as FormatError, MAX_PREVIEW_BYTES, MIME, PREVIEW, VERSION, is_designcraft as is_gendesign, read_preview,
+    starts_designcraft as starts_gendesign,
 };
 
 #[cfg(test)]
