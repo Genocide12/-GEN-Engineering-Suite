@@ -129,7 +129,7 @@ pub fn read_document(path: &str, cancel: &std::sync::atomic::AtomicBool) -> Resu
     let disk_version = crate::disk_version::DiskVersion::read(path, &bytes)?;
     let format = craft_file_formats::detect(path, &bytes);
     let native =
-        matches!(craft_file_formats::detect("", &bytes), Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::GenDesignJson));
+        matches!(craft_file_formats::detect("", &bytes), Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::DesignCraftJson));
     let legacy = (format == Some(craft_file_formats::Format::Indd) && !native).then(|| load_bytes(&bytes).ok()).flatten();
     if format == Some(craft_file_formats::Format::Idml) || (!native && format == Some(craft_file_formats::Format::Indd) && legacy.is_none()) {
         return Ok(ReadDocument { path: path.to_string(), disk_version, content: ReadContent::Interchange(bytes) });
@@ -231,7 +231,7 @@ pub(super) fn file_open_bytes(s: &mut Session, p: &Value) -> Result<Value> {
     let name = str_param(p, "name").unwrap_or_default();
     let format = craft_file_formats::detect(name, &b);
     let native =
-        matches!(craft_file_formats::detect("", &b), Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::GenDesignJson));
+        matches!(craft_file_formats::detect("", &b), Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::DesignCraftJson));
     let legacy = (format == Some(craft_file_formats::Format::Indd) && !native).then(|| load_bytes(&b).ok()).flatten();
     if format == Some(craft_file_formats::Format::Idml) || (!native && format == Some(craft_file_formats::Format::Indd) && legacy.is_none()) {
         return crate::cmd::interchange::open_idml(s, p);

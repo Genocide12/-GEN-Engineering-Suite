@@ -21,7 +21,7 @@ fn save_bytes(d: &Document, preview: Option<&[u8]>) -> Result<Vec<u8>> {
 pub fn with_document_extension(path: &str) -> String {
     let p = std::path::Path::new(path);
     let ext = p.extension().and_then(std::ffi::OsStr::to_str);
-    if p.file_name().is_none() || ext.is_some_and(|e| craft_file_formats::from_extension(e) == Some(craft_file_formats::Format::GenDesign)) {
+    if p.file_name().is_none() || ext.is_some_and(|e| craft_file_formats::from_extension(e) == Some(craft_file_formats::Format::DesignCraft)) {
         return path.to_string();
     }
     format!("{path}.{}", gendesign_format::EXTENSION)
@@ -32,7 +32,7 @@ pub fn with_document_extension(path: &str) -> String {
 /// that kept it would name the file `Brochure.gendesign.gendesign`. A bare `.gendesign` stays.
 pub(super) fn without_native_extension(name: &str) -> &str {
     match name.rsplit_once('.') {
-        Some((stem, ext)) if !stem.is_empty() && craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::GenDesign) => stem,
+        Some((stem, ext)) if !stem.is_empty() && craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::DesignCraft) => stem,
         _ => name,
     }
 }
@@ -46,7 +46,7 @@ pub(super) fn title_from_path(path: &std::path::Path) -> Option<String> {
             if !stem.is_empty()
                 && matches!(
                     craft_file_formats::from_extension(ext),
-                    Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::Idml)
+                    Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::Idml)
                 ) =>
         {
             stem
@@ -62,7 +62,7 @@ pub(super) fn title_from_path(path: &std::path::Path) -> Option<String> {
 pub fn is_document(bytes: &[u8]) -> bool {
     matches!(
         craft_file_formats::detect("", bytes),
-        Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::GenDesignJson | craft_file_formats::Format::Idml)
+        Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::DesignCraftJson | craft_file_formats::Format::Idml)
     )
 }
 
